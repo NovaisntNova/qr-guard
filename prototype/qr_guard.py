@@ -123,9 +123,11 @@ def analyze(payload: str) -> dict:
         query = parsed.query or ""
     elif re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", payload):
         scheme = payload.split(":", 1)[0].lower()
-        add(CAUTION_SCHEMES and MEDIUM or LOW, "scheme-opaque",
-            f"内容使用非网页协议 “{scheme}:”，可能直接唤起系统功能或应用。",
-            "确认该功能与当前扫码场景一致后再操作，不在陌生来源中填写账号、验证码或付款信息。")
+        # 危险 / 唤起类协议由下方专项规则判决，这里只兜底未识别的不透明协议
+        if scheme not in DANGEROUS_SCHEMES and scheme not in CAUTION_SCHEMES:
+            add(LOW, "scheme-opaque",
+                f"内容使用非网页协议 “{scheme}:”，可能直接唤起系统功能或应用。",
+                "确认该功能与当前扫码场景一致后再操作，不在陌生来源中填写账号、验证码或付款信息。")
     else:
         parsed = urlparse("http://" + payload)
         host = parsed.hostname or ""
@@ -205,7 +207,7 @@ def analyze(payload: str) -> dict:
         # 域名随机性 / 长度异常
         labels = lower_host.split(".")
         longest = max(labels, key=len) if labels else ""
-        if len(longest) >= 12 and _entropyish(longest) > 0.55:
+        if len(longest) >= 12 and _entropyish(longest) > 0.45:
             add(LOW, "random-domain", "域名主体较长且字符构成接近随机串，常见于批量注册的恶意域名。",
                 "结合发布场景判断；无明确品牌含义的长域名应提高警惕。")
 

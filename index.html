@@ -214,7 +214,9 @@ function analyze(payload){
     try{ parsed = new URL(payload); }catch(e){}
   } else if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(payload)){
     scheme = payload.split(":",1)[0].toLowerCase();
-    add("中风险","scheme-opaque","内容使用非网页协议 “"+scheme+":”，可能直接唤起系统功能或应用。","确认该功能与扫码场景一致后再操作，不在陌生来源中填写账号、验证码或付款信息。");
+    if(!DANG.has(scheme) && !CAUTION.has(scheme)){
+      add("低风险","scheme-opaque","内容使用非网页协议 “"+scheme+":”，可能直接唤起系统功能或应用。","确认该功能与扫码场景一致后再操作，不在陌生来源中填写账号、验证码或付款信息。");
+    }
   } else {
     try{ parsed = new URL("http://"+payload); }catch(e){}
     add("提示","plain-text","内容为纯文本（未包含协议头），可能是网址、联系方式或文案。","核对来源是否可信；准备打开时请先补全为完整网址再判断。");
