@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>码检通 · 二维码扫码前置风险预检助手</title>
+<style>
+  :root{
+    --bg:#0b1220; --bg2:#0f1828; --card:#131e31; --line:#22314a;
+    --text:#e6eef8; --muted:#93a6bf; --cyan:#22d3ee; --cyan2:#0ea5b7;
+    --green:#2ecc71; --yellow:#f9a825; --orange:#ef6c00; --red:#e53935;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:"Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  /* 导航 */
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+  .logo-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--cyan),var(--cyan2));display:grid;place-items:center;color:#06222a;font-weight:900}
+  .nav-links{display:flex;gap:26px;font-size:14px}
+  .nav-links a{color:var(--muted);text-decoration:none}
+  .nav-links a:hover{color:var(--cyan)}
+  /* Hero */
+  header.hero{padding:96px 0 72px;background:radial-gradient(900px 420px at 70% -10%,rgba(34,211,238,.14),transparent 60%)}
+  .hero h1{font-size:42px;line-height:1.25;margin-bottom:20px}
+  .hero h1 span{color:var(--cyan)}
+  .hero p.sub{font-size:17px;color:var(--muted);max-width:620px;margin-bottom:32px}
+  .btn{display:inline-block;padding:12px 26px;border-radius:10px;font-size:15px;text-decoration:none;font-weight:600;cursor:pointer;border:none}
+  .btn-primary{background:linear-gradient(135deg,var(--cyan),var(--cyan2));color:#06222a}
+  .btn-ghost{border:1px solid var(--line);color:var(--text);margin-left:12px}
+  .hero-stats{display:flex;gap:40px;margin-top:48px;flex-wrap:wrap}
+  .stat b{font-size:26px;color:var(--cyan)}
+  .stat div{font-size:13px;color:var(--muted)}
+  /* 通用区块 */
+  section{padding:72px 0}
+  .sec-title{font-size:28px;margin-bottom:12px}
+  .sec-desc{color:var(--muted);max-width:640px;margin-bottom:36px}
+  /* 卡片 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
+  .card .ico{width:42px;height:42px;border-radius:11px;background:rgba(34,211,238,.12);display:grid;place-items:center;font-size:20px;margin-bottom:16px}
+  .card h3{font-size:17px;margin-bottom:8px}
+  .card p{font-size:14px;color:var(--muted)}
+  /* 规则表 */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:13px 16px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:13px}
+  td{color:#c8d6e8}
+  .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px}
+  .tag-h{background:rgba(229,57,53,.15);color:#ef8a88}
+  .tag-m{background:rgba(239,108,0,.15);color:#f5a86b}
+  .tag-l{background:rgba(249,168,37,.15);color:#f5c66b}
+  /* 演示 */
+  .demo-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px}
+  .demo-box textarea{width:100%;min-height:70px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:14px;font-size:15px;resize:vertical}
+  .demo-row{display:flex;gap:12px;margin:16px 0;flex-wrap:wrap}
+  .result{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+  .badge{font-weight:700;padding:4px 14px;border-radius:999px;font-size:14px}
+  .b-safe{background:rgba(46,204,113,.15);color:var(--green)}
+  .b-low{background:rgba(249,168,37,.15);color:var(--yellow)}
+  .b-mid{background:rgba(239,108,0,.15);color:var(--orange)}
+  .b-high{background:rgba(229,57,53,.15);color:var(--red)}
+  .score-line{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+  .finding{background:var(--bg2);border-left:3px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .finding .f-head{font-weight:600;margin-bottom:4px}
+  .finding .f-msg{font-size:14px;color:#c8d6e8}
+  .finding .f-tip{font-size:13px;color:var(--muted);margin-top:4px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .chip{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;background:none}
+  .chip:hover{border-color:var(--cyan);color:var(--cyan)}
+  /* 范围 */
+  .scope{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .scope li{list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;font-size:14px;color:#c8d6e8}
+  .scope li b{display:block;margin-bottom:6px;color:var(--text)}
+  footer{border-top:1px solid var(--line);padding:32px 0;color:var(--muted);font-size:13px;text-align:center}
+  @media(max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .scope{grid-template-columns:1fr}
+    .nav-links{display:none}
+    .hero h1{font-size:30px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 导航 ===== -->
+<nav>
+  <div class="wrap nav-inner">
+    <div class="logo"><span class="logo-mark">码</span>码检通</div>
+    <div class="nav-links">
+      <a href="#features">功能特点</a>
+      <a href="#rules">检测规则</a>
+      <a href="#demo">在线体验</a>
+      <a href="#scope">适用范围</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== Hero ===== -->
+<header class="hero">
+  <div class="wrap">
+    <h1>扫码之前，先让<span>码检通</span>看一眼<br>二维码里到底藏着什么</h1>
+    <p class="sub">码检通是一款二维码扫码前置风险预检助手：在链接被打开、应用被唤起之前，解析二维码内嵌内容，从协议类型、域名特征、伪装手法、敏感路径等维度做本地静态分析，给出风险评分、等级和可执行的处置建议。</p>
+    <a class="btn btn-primary" href="#demo">立即在线体验</a>
+    <a class="btn btn-ghost" href="#features">了解功能</a>
+    <div class="hero-stats">
+      <div class="stat"><b>0—100</b><div>加权风险评分</div></div>
+      <div class="stat"><b>4 级</b><div>安全 / 低 / 中 / 高风险</div></div>
+      <div class="stat"><b>本地</b><div>基础检测无需联网</div></div>
+      <div class="stat"><b>可解释</b><div>每条结论对应规则与建议</div></div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 功能特点 ===== -->
+<section id="features">
+  <div class="wrap">
+    <h2 class="sec-title">功能特点</h2>
+    <p class="sec-desc">把安全判断环节从“跳转后提醒”前移到“扫码之前”，让普通用户也能先看清楚再决定是否跳转。</p>
+    <div class="grid">
+      <div class="card"><div class="ico">🔍</div><h3>内容解析</h3><p>自动识别网页链接、邮件、电话、短信、WiFi、地理定位等载荷类型，解析主机、端口、路径与查询参数。</p></div>
+      <div class="card"><div class="ico">🛡️</div><h3>规则检测</h3><p>覆盖协议安全、目的地伪装、品牌仿冒、URL 隐藏手法、敏感操作路径等多类风险特征，逐条给出现象说明。</p></div>
+      <div class="card"><div class="ico">📊</div><h3>评分分级</h3><p>各特征按权重累加形成 0—100 分评分，归入安全、低风险、中风险、高风险四级；危险载荷直接判高风险。</p></div>
+      <div class="card"><div class="ico">💬</div><h3>可解释建议</h3><p>每条风险都对应具体规则、现象描述和处置建议，不使用黑盒判决，结论可复核、可追溯。</p></div>
+      <div class="card"><div class="ico">🔒</div><h3>隐私友好</h3><p>基础检测在本地完成，不上传扫码内容；界面面向普通用户，技术结论转化为通俗提示。</p></div>
+      <div class="card"><div class="ico">📁</div><h3>报告导出</h3><p>检测结果可留存为文本报告或结构化 JSON，便于后续分析与留存，规则库可持续扩充。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 检测规则 ===== -->
+<section id="rules" style="background:var(--bg2)">
+  <div class="wrap">
+    <h2 class="sec-title">检测规则概览</h2>
+    <p class="sec-desc">原型阶段以本地静态规则为主，后续可对接在线威胁情报与网址信誉库，并叠加轻量分类模型。</p>
+    <table>
+      <thead><tr><th>检测维度</th><th>典型风险特征</th><th>风险级别</th></tr></thead>
+      <tbody>
+        <tr><td>危险载荷协议</td><td>javascript: / data: / file: 等可能执行脚本或读取本地文件的载荷</td><td><span class="tag tag-h">高风险</span></td></tr>
+        <tr><td>URL 内嵌凭据</td><td>网址中携带用户名 / 口令信息，属于典型伪装手法</td><td><span class="tag tag-h">高风险</span></td></tr>
+        <tr><td>唤起类协议</td><td>tel: / sms: / wifi: / mailto: / geo: 等直接唤起系统功能</td><td><span class="tag tag-m">中风险</span></td></tr>
+        <tr><td>传输安全</td><td>明文 HTTP、非标准端口访问</td><td><span class="tag tag-m">中风险</span></td></tr>
+        <tr><td>目的地伪装</td><td>IP 直连、短链接隐藏落地页、可疑通用后缀域名</td><td><span class="tag tag-m">中风险</span></td></tr>
+        <tr><td>品牌仿冒</td><td>域名中拼接银行、支付、政务、登录等品牌敏感词（整词匹配）</td><td><span class="tag tag-m">中风险</span></td></tr>
+        <tr><td>链接隐藏手法</td><td>连字符过多、随机长域名、路径中含登录 / 验证 / 付款等敏感词</td><td><span class="tag tag-l">低风险</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ===== 在线体验 ===== -->
+<section id="demo">
+  <div class="wrap">
+    <h2 class="sec-title">在线体验预检演示</h2>
+    <p class="sec-desc">粘贴一段二维码解码内容或链接，点击检测；本演示在浏览器本地运行，不发送任何数据。</p>
+    <div class="demo-box">
+      <textarea id="input" placeholder="粘贴二维码解码后的文本或链接，例如 https://example.com/login"></textarea>
+      <div class="demo-row">
+        <button class="btn btn-primary" onclick="runCheck()">开始预检</button>
+        <button class="btn btn-ghost" onclick="clearAll()">清空</button>
+      </div>
+      <div class="chips">
+        <span style="font-size:13px;color:var(--muted);align-self:center">试试示例：</span>
+        <button class="chip" onclick="fill('https://www.unionpay.com/')">安全官网</button>
+        <button class="chip" onclick="fill('http://login-alipay.secure-verify.top/account/login?card=123')">仿冒钓鱼链接</button>
+        <button class="chip" onclick="fill('https://bit.ly/3xYzAbc')">短链接</button>
+        <button class="chip" onclick="fill('javascript:alert(1)')">危险脚本协议</button>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 适用范围 ===== -->
+<section id="scope" style="background:var(--bg2)">
+  <div class="wrap">
+    <h2 class="sec-title">适用范围与推广方向</h2>
+    <p class="sec-desc">既可作为个人日常扫码的安全辅助工具，也可嵌入更多扫码入口形成前置检测能力。</p>
+    <ul class="scope">
+      <li><b>校园科普</b>面向师生开展扫码安全教育，配合反诈宣传做陌生二维码核对演示。</li>
+      <li><b>商户场景</b>核对海报、桌牌、收款码等对外张贴二维码的目的地是否可信。</li>
+      <li><b>个人预检</b>收到来源不明的二维码前，先预检再决定是否跳转、填信息或付款。</li>
+      <li><b>能力嵌入</b>后续可作为浏览器插件、小程序或扫码 SDK 中的前置检测模块。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">码检通 · 挑战杯大学生课外学术科技作品竞赛（科技发明制作 B 类）参赛原型 &nbsp;|&nbsp; 本站演示为本地静态规则分析，结果仅供风险预检参考</div>
+</footer>
+
+<script>
+// ===== 与 Python 原型一致的本地规则分析 =====
+const SHORT = new Set(["t.cn","url.cn","dwz.cn","bit.ly","tinyurl.com","t.ly","cutt.ly","goo.gl","is.gd","v.gd","ow.ly","rb.gy"]);
+const BRAND = ["alipay","weixin","wechat","taobao","tmall","icbc","cmb","ccb","bank","wallet","10086","10010","gov","police","tax","login","signin","account","secure","verify","idcard"];
+const SUSP_TLDS = [".top",".xyz",".club",".work",".info",".biz",".pw",".ru",".tk",".ml",".ga",".cf",".gq",".zip",".review",".stream"];
+const SENS = ["login","signin","verify","password","passwd","pay","transfer","recharge","wallet","bank","card","idcard","kyc","auth","otp"];
+const DANG = new Set(["javascript","data","file","vbscript"]);
+const CAUTION = new Set(["tel","sms","smsto","mailto","wifi","geo","market","intent"]);
+const W = { "高风险":40, "中风险":20, "低风险":8, "提示":0 };
+
+function analyze(payload){
+  payload = (payload||"").trim();
+  const findings = [];
+  const add = (level, rule, message, suggestion) => findings.push({level, rule, message, suggestion});
+  if(!payload) return {score:0, level:"待检测", findings:[]};
+
+  let scheme="", host="", path="", query="", netloc="";
+  let parsed=null;
+  if(payload.includes("://")){
+    scheme = payload.split(":",1)[0].toLowerCase();
+    try{ parsed = new URL(payload); }catch(e){}
+  } else if(/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(payload)){
+    scheme = payload.split(":",1)[0].toLowerCase();
+    add("中风险","scheme-opaque","内容使用非网页协议 “"+scheme+":”，可能直接唤起系统功能或应用。","确认该功能与扫码场景一致后再操作，不在陌生来源中填写账号、验证码或付款信息。");
+  } else {
+    try{ parsed = new URL("http://"+payload); }catch(e){}
+    add("提示","plain-text","内容为纯文本（未包含协议头），可能是网址、联系方式或文案。","核对来源是否可信；准备打开时请先补全为完整网址再判断。");
+  }
+  if(parsed){ host = parsed.hostname||""; path = parsed.pathname||""; query = parsed.search||""; netloc = parsed.host||""; }
+  const lowerHost = host.toLowerCase();
+
+  if(DANG.has(scheme)) add("高风险","danger-scheme","检测到危险载荷协议 “"+scheme+":”，可能在打开后执行脚本或读取本地文件。","不要直接打开；如非本人预期内容，应放弃扫码并向发布方核实。");
+  if(CAUTION.has(scheme)) add("中风险","caution-scheme","内容会唤起系统 “"+scheme+"” 功能（拨号、短信、邮件、连 WiFi 等）。","确认功能合理；连接陌生 WiFi、回复验证码短信时尤其谨慎。");
+
+  if((scheme==="http"||scheme==="https"||scheme==="") && host){
+    if(scheme==="http") add("中风险","plain-http","目标为明文 HTTP 链接，传输过程未加密，易被篡改或窃听。","优先选择官方 HTTPS 站点；涉及登录、付款的页面应警惕。");
+    if(/^\d{1,3}(\.\d{1,3}){3}$/.test(lowerHost)) add("中风险","ip-host","目标直接使用 IP 地址访问，无法通过域名信誉判断来源。","核对该 IP 是否为已知官方服务；陌生 IP 的登录、付款页面不要填写信息。");
+    const reg = lowerHost.split(".").slice(-2).join(".");
+    if(SHORT.has(reg)) add("低风险","short-link","使用了短链接服务，真实落地地址被隐藏，跳转过程不可见。","先在可信环境中展开短链接、查看最终域名后再决定是否访问。");
+    const tld = "."+lowerHost.split(".").pop();
+    if(SUSP_TLDS.includes(tld)) add("中风险","suspicious-tld","域名使用了常见于恶意站点的后缀 “"+tld+"”。","结合发布方身份与页面内容综合判断，不要仅凭页面外观信任。");
+    const tokens = new Set(lowerHost.split(/[-.]/));
+    const hit = BRAND.filter(k=>tokens.has(k));
+    const safe = ["alipay.com","weixin.qq.com","qq.com","taobao.com","tmall.com","icbc.com.cn","cmbchina.com","ccb.com","10086.cn","10010.com"];
+    if(hit.length && !safe.includes(reg)) add("中风险","brand-impersonation","域名中包含品牌 / 敏感词 ["+hit.slice(0,3).join(", ")+"]，需警惕仿冒官方站点。","核对地址栏注册域名是否与官方完全一致，认准官方 App 内打开。");
+    if(netloc.includes("@")||parsed.username||parsed.password) add("高风险","url-credential","链接中内嵌用户名/口令信息，属于典型伪装手法。","不要访问该链接；正规服务不会在网址中携带账号密码。");
+    const port = parsed.port;
+    if(port && port!=="80" && port!=="443") add("低风险","nonstandard-port","链接指向非标准端口 "+port+"。","确认该端口服务属于预期目标，陌生端口服务谨慎访问。");
+    const hay = (path+"?"+query).toLowerCase();
+    const hitSens = SENS.filter(w=>hay.includes(w));
+    if(hitSens.length) add("低风险","sensitive-path","路径中包含 ["+hitSens.slice(0,3).join(", ")+"] 等敏感操作关键词（登录、验证、付款等）。","确认页面来自可信官方渠道，提交个人信息与验证码前再次核对域名。");
+    const labels = lowerHost.split(".");
+    const longest = labels.sort((a,b)=>b.length-a.length)[0]||"";
+    const vowel = longest.split("").filter(c=>"aeiou".includes(c)).length;
+    const consonantRatio = longest.length? 1-vowel/longest.length:0;
+    if(longest.length>=12 && consonantRatio>0.55) add("低风险","random-domain","域名主体较长且字符构成接近随机串，常见于批量注册的恶意域名。","结合发布场景判断；无明确品牌含义的长域名应提高警惕。");
+    if(lowerHost.split("-").length-1>=3) add("低风险","hyphen-heavy","域名中连字符数量偏多，常被用于拼接仿冒域名。","仔细对比官方域名拼写，注意字母被替换或追加的情况。");
+  }
+
+  const score = Math.min(100, findings.reduce((s,f)=>s+W[f.level],0));
+  let level;
+  if(findings.some(f=>f.level==="高风险")||score>=60) level="高风险";
+  else if(score>=20) level="中风险";
+  else if(score>=8) level="低风险";
+  else level="安全";
+  return {score, level, findings};
+}
+
+const BADGE = {"安全":"b-safe","低风险":"b-low","中风险":"b-mid","高风险":"b-high","待检测":"b-safe"};
+
+function runCheck(){
+  const input = document.getElementById("input").value;
+  const r = analyze(input);
+  const box = document.getElementById("result");
+  let html = '<div class="score-line"><span class="badge '+BADGE[r.level]+'">'+r.level+'</span><span>风险评分：<b>'+r.score+'</b>/100</span></div>';
+  if(!r.findings.length){
+    html += '<div class="finding"><div class="f-msg">未发现明显风险特征。仍建议涉及付款、登录、提交证件信息前，通过官方渠道二次核实。</div></div>';
+  }
+  r.findings.forEach((f,i)=>{
+    html += '<div class="finding"><div class="f-head">'+(i+1)+'. <span class="tag '+ (f.level==="高风险"?"tag-h":f.level==="中风险"?"tag-m":"tag-l") +'">'+f.level+'</span>　'+f.rule+'</div>'+
+      '<div class="f-msg">现象：'+f.message+'</div><div class="f-tip">建议：'+f.suggestion+'</div></div>';
+  });
+  html += '<div style="font-size:12px;color:var(--muted);margin-top:10px">提示：本结果基于浏览器本地静态规则生成，仅供风险预检参考。</div>';
+  box.innerHTML = html;
+}
+function fill(v){ document.getElementById("input").value=v; runCheck(); }
+function clearAll(){ document.getElementById("input").value=""; document.getElementById("result").innerHTML=""; }
+</script>
+</body>
+</html>
